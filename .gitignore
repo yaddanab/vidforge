@@ -3,5 +3,10 @@ __pycache__/
 *.egg-info/
 *.mp3
 *.mp4
+*.aiff
+*.png
+*.txt
 .DS_Store
 *.pyc
+!README.md
+!LICENSE
