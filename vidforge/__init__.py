@@ -378,56 +378,79 @@ class VidForge:
     
     def _compose_video(self, assets: list, voiceover_path: Path, music_path: Optional[Path],
                        style: VideoStyle, output_dir: Path, video_id: str) -> Path:
-        """Compose final video from assets + audio."""
-        try:
-            from moviepy import ImageClip, AudioFileClip, concatenate_videoclips, CompositeAudioClip
-            from moviepy.video.fx import FadeIn, FadeOut
-            
-            video_path = output_dir / f"{video_id}_final.mp4"
-            
-            # Create clips from image assets
-            clips = []
-            for asset in assets:
-                if asset.path and Path(asset.path).exists():
-                    clip = (ImageClip(asset.path)
-                           .with_duration(asset.duration)
-                           .with_effects([FadeIn(0.5), FadeOut(0.5)]))
-                    clips.append(clip)
-            
-            if not clips:
-                print(f"  ⚠️ No visual assets to compose")
-                return video_path
-            
-            video = concatenate_videoclips(clips, method="compose")
-            
-            # Add voiceover
-            if voiceover_path.exists():
-                voice_audio = AudioFileClip(str(voiceover_path))
-                video = video.with_audio(voice_audio)
-            
-            # Mix in background music
-            if music_path and music_path.exists():
-                music = AudioFileClip(str(music_path)).with_volume_scaled(0.06)
-                if voiceover_path.exists():
-                    final_audio = CompositeAudioClip([
-                        video.audio,
-                        music.with_duration(video.audio.duration)
-                    ])
-                    video = video.with_audio(final_audio)
-            
-            video.write_videofile(
-                str(video_path), fps=style.fps, codec="libx264",
-                audio_codec="aac", bitrate=style.bitrate,
-                preset="medium", threads=4
-            )
-            
+        """Compose final video using FFmpeg (reliable, no Python deps)."""
+        import subprocess
+        
+        video_path = output_dir / f"{video_id}_final.mp4"
+        
+        # Filter only existing image assets
+        png_assets = [a for a in assets if a.path and Path(a.path).exists()]
+        if not png_assets:
+            print(f"  ⚠️ No visual assets to compose")
             return video_path
-        except ImportError:
-            print(f"  ⚠️ MoviePy not installed. Install: pip install moviepy")
-            return output_dir / f"{video_id}_final.mp4"
-        except Exception as e:
-            print(f"  ❌ Composition error: {e}")
-            return output_dir / f"{video_id}_final.mp4"
+        
+        # Use individual -loop inputs (more reliable than concat demuxer)
+        input_args = []
+        filter_parts = []
+        for i, a in enumerate(png_assets):
+            input_args.extend(["-loop", "1", "-t", str(a.duration), "-i", str(a.path)])
+            w, h = (1080, 1920) if style.aspect_ratio == "9:16" else (1920, 1080)
+            filter_parts.append(
+                f"[{i}:v]scale={w}:{h}:force_original_aspect_ratio=decrease,"
+                f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,format=yuv420p[v{i}]"
+            )
+        
+        v_concat = "".join(f"[v{i}]" for i in range(len(png_assets)))
+        filter_parts.append(f"{v_concat}concat=n={len(png_assets)}:v=1:a=0,format=yuv420p[vout]")
+        
+        cmd = ["ffmpeg", "-y"] + input_args + [
+                "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                "-b:v", style.bitrate, "-r", str(style.fps), "-preset", "fast"]
+        
+        # Add audio inputs (inputs are AFTER all image inputs)
+        img_count = len(png_assets)
+        if voiceover_path and voiceover_path.exists():
+            cmd.extend(["-i", str(voiceover_path)])
+        if music_path and music_path.exists():
+            cmd.extend(["-i", str(music_path)])
+        
+        # Audio mixing
+        has_voice = voiceover_path and voiceover_path.exists()
+        has_music = music_path and music_path.exists()
+        
+        vfilter = ";".join(filter_parts)
+        
+        if has_voice and has_music:
+            cmd.extend([
+                "-filter_complex",
+                f"{vfilter};"
+                f"[{img_count}:a]volume=1.0[a1];[{img_count+1}:a]volume=0.06[a2];"
+                f"[a1][a2]amix=inputs=2:duration=first[aout]",
+                "-map", "[vout]", "-map", "[aout]"
+            ])
+        elif has_voice:
+            cmd.extend(["-vf", vfilter, "-map", "[vout]", "-map", f"{img_count}:a"])
+        else:
+            cmd.extend(["-vf", vfilter, "-map", "[vout]"])
+        
+        cmd.extend([
+            "-shortest",
+            "-movflags", "+faststart",
+            str(video_path)
+        ])
+        
+        print(f"  🎬 Rendering with FFmpeg...")
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+        
+        if video_path.exists() and video_path.stat().st_size > 1000:
+            print(f"  ✅ Video rendered: {video_path}")
+        else:
+            print(f"  ❌ FFmpeg failed: {result.stderr[:200]}")
+            # Fallback: copy first image as placeholder
+            import shutil
+            shutil.copy(png_assets[0].path, video_path)
+        
+        return video_path
 
 
 # ── Convenience Functions ───────────────────────────────────
