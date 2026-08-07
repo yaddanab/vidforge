@@ -1,0 +1,19 @@
+# True Crime Style — Dark, tense, suspenseful
+name: true-crime
+description: "Dark true crime documentary — tense, moody, suspenseful storytelling"
+colors:
+  bg: [3, 3, 10]
+  primary: [210, 210, 220]
+  accent: [160, 20, 20]
+fonts:
+  title: "Arial Bold"
+  body: "Arial"
+  size_title: 64
+  size_body: 34
+music_genre: dark_ambient
+pacing: slow
+transitions: fade
+captions: true
+aspect_ratio: "16:9"
+fps: 24
+bitrate: "12M"

@@ -1,0 +1,19 @@
+# Explainer Style — Clean, educational, slide-based
+name: explainer
+description: "Clean educational explainer — bright, modern, text-driven"
+colors:
+  bg: [15, 23, 42]
+  primary: [248, 250, 252]
+  accent: [245, 158, 11]
+fonts:
+  title: "Arial Bold"
+  body: "Arial"
+  size_title: 64
+  size_body: 36
+music_genre: lofi
+pacing: medium
+transitions: fade
+captions: true
+aspect_ratio: "16:9"
+fps: 30
+bitrate: "16M"

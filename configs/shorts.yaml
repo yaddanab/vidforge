@@ -1,0 +1,19 @@
+# Shorts Style — Vertical, fast-paced, hook-driven
+name: shorts
+description: "Vertical short-form — fast-paced, hook-driven, captioned"
+colors:
+  bg: [10, 10, 20]
+  primary: [255, 255, 255]
+  accent: [255, 50, 100]
+fonts:
+  title: "Arial Bold"
+  body: "Arial"
+  size_title: 48
+  size_body: 28
+music_genre: upbeat
+pacing: fast
+transitions: cut
+captions: true
+aspect_ratio: "9:16"
+fps: 30
+bitrate: "8M"

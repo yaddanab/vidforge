@@ -1,0 +1,19 @@
+# Facts Style — Energetic, colorful, Bright Side style
+name: facts
+description: "Fast facts / Bright Side style — energetic, colorful, punchy delivery"
+colors:
+  bg: [20, 15, 5]
+  primary: [255, 245, 230]
+  accent: [255, 170, 20]
+fonts:
+  title: "Arial Bold"
+  body: "Arial"
+  size_title: 56
+  size_body: 32
+music_genre: upbeat
+pacing: fast
+transitions: cut
+captions: true
+aspect_ratio: "16:9"
+fps: 30
+bitrate: "12M"

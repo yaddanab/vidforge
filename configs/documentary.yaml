@@ -1,0 +1,19 @@
+# Documentary Style — Cinematic, narrative-driven
+name: documentary
+description: "Cinematic documentary — dark, moody, narrative-driven storytelling"
+colors:
+  bg: [5, 5, 15]
+  primary: [220, 220, 225]
+  accent: [200, 50, 50]
+fonts:
+  title: "Arial Bold"
+  body: "Arial"
+  size_title: 64
+  size_body: 34
+music_genre: cinematic
+pacing: medium
+transitions: fade
+captions: true
+aspect_ratio: "16:9"
+fps: 24
+bitrate: "12M"
